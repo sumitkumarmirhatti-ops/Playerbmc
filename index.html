@@ -1,0 +1,92 @@
+<!DOCTYPE html>
+<html lang="hi">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>मेरा वीडियो प्लेयर</title>
+<style>
+  :root { color-scheme: dark; }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: #16181d; color: #e8e8ea; font-family: system-ui, sans-serif; }
+  #bar { display: flex; gap: 8px; padding: 10px; background: #20232a; }
+  #url { flex: 1; min-width: 0; padding: 10px; font-size: 16px; border: 1px solid #3a3f4a; border-radius: 8px; background: #16181d; color: inherit; }
+  button { padding: 10px 14px; font-size: 15px; border: 0; border-radius: 8px; background: #3d7bd9; color: #fff; }
+  button.alt { background: #343945; }
+  #controls { display: flex; flex-wrap: wrap; gap: 12px 18px; align-items: center; padding: 10px; }
+  label { display: flex; align-items: center; gap: 8px; font-size: 14px; }
+  input[type=range] { width: 140px; }
+  #msg { padding: 0 10px; color: #f0b44c; min-height: 1.2em; font-size: 14px; }
+  #stage { position: relative; margin: 10px auto; width: 70%; aspect-ratio: 16 / 9; background: #000; }
+  #stage iframe, #stage video { width: 100%; height: 100%; border: 0; display: block; }
+  #dim { position: absolute; inset: 0; background: #000; opacity: 0; pointer-events: none; }
+</style>
+</head>
+<body>
+<div id="bar">
+  <input id="url" type="url" placeholder="यहाँ वीडियो का लिंक पेस्ट करें" autocomplete="off">
+  <button onclick="play()">चलाओ</button>
+</div>
+<div id="controls">
+  <label>साइज़ <input type="range" id="size" min="20" max="100" value="70" oninput="setSize()"></label>
+  <label>ब्राइटनेस <input type="range" id="bright" min="0" max="80" value="0" oninput="setBright()"></label>
+  <button class="alt" onclick="preset(50)">आधा</button>
+  <button class="alt" onclick="preset(100)">पूरा चौड़ा</button>
+  <button class="alt" onclick="goFull()">फुल स्क्रीन</button>
+</div>
+<div id="msg"></div>
+<div id="stage"><div id="dim"></div></div>
+
+<script>
+const stage = document.getElementById('stage');
+const dim = document.getElementById('dim');
+const msg = document.getElementById('msg');
+
+function ytId(u) {
+  const m = u.match(/(?:youtu\.be\/|v=|embed\/|shorts\/|live\/)([A-Za-z0-9_-]{11})/);
+  return m ? m[1] : null;
+}
+function vimeoId(u) {
+  const m = u.match(/vimeo\.com\/(?:video\/)?(\d+)/);
+  return m ? m[1] : null;
+}
+function play() {
+  const u = document.getElementById('url').value.trim();
+  if (!u) return;
+  [...stage.children].forEach(c => { if (c.id !== 'dim') c.remove(); });
+  msg.textContent = '';
+  let el;
+  const y = ytId(u), v = vimeoId(u);
+  if (y) {
+    el = document.createElement('iframe');
+    el.src = 'https://www.youtube.com/embed/' + y + '?autoplay=1&rel=0&playsinline=1';
+    el.allow = 'autoplay; fullscreen; picture-in-picture';
+    el.allowFullscreen = true;
+  } else if (v) {
+    el = document.createElement('iframe');
+    el.src = 'https://player.vimeo.com/video/' + v + '?autoplay=1';
+    el.allow = 'autoplay; fullscreen; picture-in-picture';
+    el.allowFullscreen = true;
+  } else if (/\.(mp4|webm|ogg|m3u8)(\?.*)?$/i.test(u)) {
+    el = document.createElement('video');
+    el.src = u; el.controls = true; el.autoplay = true; el.playsInline = true;
+    el.onerror = () => { msg.textContent = 'यह वीडियो फ़ाइल नहीं चल पाई।'; };
+  } else {
+    el = document.createElement('iframe');
+    el.src = u;
+    el.allow = 'autoplay; fullscreen';
+    el.allowFullscreen = true;
+    msg.textContent = 'अगर स्क्रीन खाली दिखे, तो इस साइट ने बाहर के पेज में चलने से मना किया है।';
+  }
+  stage.insertBefore(el, dim);
+}
+function setSize() { stage.style.width = document.getElementById('size').value + '%'; }
+function preset(p) { document.getElementById('size').value = p; setSize(); }
+function setBright() { dim.style.opacity = document.getElementById('bright').value / 100; }
+function goFull() {
+  if (stage.requestFullscreen) stage.requestFullscreen();
+  else if (stage.webkitRequestFullscreen) stage.webkitRequestFullscreen();
+}
+document.getElementById('url').addEventListener('keydown', e => { if (e.key === 'Enter') play(); });
+</script>
+</body>
+</html>
